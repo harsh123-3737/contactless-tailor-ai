@@ -432,6 +432,7 @@ export default function App() {
             </span>
           )}
         </section>
+
         <div style={{ display: "flex", gap: 8, marginBottom: 16 }}>
           <button
             type="button"
@@ -468,47 +469,68 @@ export default function App() {
             Scan Records CRUD
           </button>
         </div>
-        {error && (
-          <div className="error-banner" role="alert">
-            <AlertCircle size={19} />
-            <span>{error}</span>
-            <button onClick={loadStats}>Try again</button>
-          </div>
-        )}
 
-        <section className="metrics-grid" aria-label="Key metrics">
-          <MetricCard
-            icon={Users}
-            label="Total Scans Today"
-            value={
-              loading && !stats
-                ? "—"
-                : numberFormat.format(stats?.total_scans_today ?? 0)
-            }
-            helper="Completed customer scans"
-            trend
-          />
-          <MetricCard
-            icon={Shirt}
-            label="Most Popular Size"
-            value={loading && !stats ? "—" : (stats?.most_popular_size ?? "—")}
-            helper={
-              stats?.most_popular_size
-                ? "Leading recommendation overall"
-                : "No size data yet"
-            }
-          />
-          <MetricCard
-            icon={Activity}
-            label="Total Scans"
-            value={
-              loading && !stats
-                ? "—"
-                : numberFormat.format(stats?.total_scans ?? 0)
-            }
-            helper="All recorded customers"
-          />
-        </section>
+        {activeTab === "analytics" ? (
+          <>
+            {error && (
+              <div className="error-banner" role="alert">
+                <AlertCircle size={19} />
+                <span>{error}</span>
+                <button onClick={loadStats}>Try again</button>
+              </div>
+            )}
+
+            <section className="metrics-grid" aria-label="Key metrics">
+              <MetricCard
+                icon={Users}
+                label="Total Scans Today"
+                value={
+                  loading && !stats
+                    ? "—"
+                    : numberFormat.format(stats?.total_scans_today ?? 0)
+                }
+                helper="Completed customer scans"
+                trend
+              />
+              <MetricCard
+                icon={Shirt}
+                label="Most Popular Size"
+                value={
+                  loading && !stats ? "—" : (stats?.most_popular_size ?? "—")
+                }
+                helper={
+                  stats?.most_popular_size
+                    ? "Leading recommendation overall"
+                    : "No size data yet"
+                }
+              />
+              <MetricCard
+                icon={Activity}
+                label="Total Scans"
+                value={
+                  loading && !stats
+                    ? "—"
+                    : numberFormat.format(stats?.total_scans ?? 0)
+                }
+                helper="All recorded customers"
+              />
+            </section>
+
+            {loading && !stats ? (
+              <section className="loading-grid" aria-label="Loading analytics">
+                <div className="loading-panel panel" />
+                <div className="loading-panel panel" />
+                <div className="loading-panel panel" />
+              </section>
+            ) : (
+              <section className="charts-grid">
+                {/* Tamari existing 3 ChartCard blocks ahi j rehse */}
+              </section>
+            )}
+          </>
+        ) : (
+          <CrudPanel activeTab={activeTab} />
+        )}
 
         {loading && !stats ? (
           <section className="loading-grid" aria-label="Loading analytics">

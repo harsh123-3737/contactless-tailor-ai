@@ -343,6 +343,7 @@ export default function App() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [lastUpdated, setLastUpdated] = useState(null);
+  const [activeTab, setActiveTab] = useState("analytics");
 
   const loadStats = useCallback(async (isRetry = false) => {
     setLoading(true);
@@ -431,7 +432,42 @@ export default function App() {
             </span>
           )}
         </section>
-
+        <div style={{ display: "flex", gap: 8, marginBottom: 16 }}>
+          <button
+            type="button"
+            className="refresh-button"
+            onClick={() => setActiveTab("analytics")}
+            style={
+              activeTab === "analytics"
+                ? { background: ACCENT, color: "#fff" }
+                : {}
+            }
+          >
+            Analytics
+          </button>
+          <button
+            type="button"
+            className="refresh-button"
+            onClick={() => setActiveTab("products")}
+            style={
+              activeTab === "products"
+                ? { background: ACCENT, color: "#fff" }
+                : {}
+            }
+          >
+            Products CRUD
+          </button>
+          <button
+            type="button"
+            className="refresh-button"
+            onClick={() => setActiveTab("scans")}
+            style={
+              activeTab === "scans" ? { background: ACCENT, color: "#fff" } : {}
+            }
+          >
+            Scan Records CRUD
+          </button>
+        </div>
         {error && (
           <div className="error-banner" role="alert">
             <AlertCircle size={19} />

@@ -37,25 +37,41 @@ class _ShopScreenState extends State<ShopScreen> {
     _fetchProducts();
   }
 
+  String? errorMessage;
+
   Future<void> _fetchProducts() async {
-    setState(() => isLoading = true);
+    setState(() {
+      isLoading = true;
+      errorMessage = null;
+    });
     try {
       final url = Uri.parse('${widget.baseUrl}/products/${widget.userId}');
-      final response = await http.get(url);
+      final response = await http.get(url).timeout(const Duration(seconds: 60));
 
       if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
+        final decoded = jsonDecode(response.body);
+        final List<dynamic> list = decoded is Map<String, dynamic>
+            ? (decoded['products'] as List<dynamic>? ?? [])
+            : (decoded is List<dynamic> ? decoded : []);
+
         setState(() {
-          hasScan = data['has_scan'] ?? false;
-          products = data['products'] ?? [];
+          hasScan = decoded is Map<String, dynamic>
+              ? (decoded['has_scan'] ?? false)
+              : false;
+          products = list;
+        });
+      } else {
+        setState(() {
+          errorMessage =
+              'Server error (${response.statusCode}) for user #${widget.userId}';
+          products = [];
         });
       }
     } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Products load nathi thaya: $e')),
-        );
-      }
+      setState(() {
+        errorMessage = 'Load error: $e';
+        products = [];
+      });
     } finally {
       if (mounted) setState(() => isLoading = false);
     }
@@ -263,108 +279,138 @@ class _ShopScreenState extends State<ShopScreen> {
                     ),
                   ),
                 Expanded(
-                  child: GridView.builder(
-                    padding: const EdgeInsets.all(12),
-                    gridDelegate:
-                        const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 2,
-                          childAspectRatio: 0.65,
-                          crossAxisSpacing: 12,
-                          mainAxisSpacing: 12,
-                        ),
-                    itemCount: products.length,
-                    itemBuilder: (context, index) {
-                      final product = products[index];
-                      return GestureDetector(
-                        onTap: () => _showProductDetails(product),
-                        child: Container(
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF1E1E2C),
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          clipBehavior: Clip.antiAlias,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Expanded(
-                                child: Stack(
-                                  fit: StackFit.expand,
-                                  children: [
-                                    Image.network(
-                                      product['image_url'],
-                                      fit: BoxFit.cover,
-                                      errorBuilder: (_, __, ___) => const Icon(
-                                        Icons.checkroom,
-                                        size: 48,
-                                        color: Colors.white24,
-                                      ),
-                                    ),
-                                    Positioned(
-                                      top: 8,
-                                      left: 8,
-                                      right: 8,
-                                      child: Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 6,
-                                          vertical: 4,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: hasScan
-                                              ? Colors.green.shade700
-                                                    .withOpacity(0.92)
-                                              : Colors.black87,
-                                          borderRadius: BorderRadius.circular(
-                                            6,
-                                          ),
-                                        ),
-                                        child: Text(
-                                          product['fit_badge'] ?? '',
-                                          style: const TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 10,
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
+                  child: products.isEmpty
+                      ? Center(
+                          child: Padding(
+                            padding: const EdgeInsets.all(20),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  errorMessage ??
+                                      'No products found for ${widget.gender} (User #${widget.userId})',
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(color: Colors.white70),
                                 ),
+                                const SizedBox(height: 12),
+                                ElevatedButton(
+                                  onPressed: _fetchProducts,
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: Colors.indigoAccent,
+                                  ),
+                                  child: const Text(
+                                    'Retry',
+                                    style: TextStyle(color: Colors.white),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        )
+                      : GridView.builder(
+                          padding: const EdgeInsets.all(12),
+                          gridDelegate:
+                              const SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: 2,
+                                childAspectRatio: 0.65,
+                                crossAxisSpacing: 12,
+                                mainAxisSpacing: 12,
                               ),
-                              Padding(
-                                padding: const EdgeInsets.all(10),
+                          itemCount: products.length,
+                          itemBuilder: (context, index) {
+                            final product = products[index];
+                            return GestureDetector(
+                              onTap: () => _showProductDetails(product),
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFF1E1E2C),
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                                clipBehavior: Clip.antiAlias,
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text(
-                                      product['name'],
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 13,
+                                    Expanded(
+                                      child: Stack(
+                                        fit: StackFit.expand,
+                                        children: [
+                                          Image.network(
+                                            product['image_url'],
+                                            fit: BoxFit.cover,
+                                            errorBuilder: (_, __, ___) =>
+                                                const Icon(
+                                                  Icons.checkroom,
+                                                  size: 48,
+                                                  color: Colors.white24,
+                                                ),
+                                          ),
+                                          Positioned(
+                                            top: 8,
+                                            left: 8,
+                                            right: 8,
+                                            child: Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 6,
+                                                    vertical: 4,
+                                                  ),
+                                              decoration: BoxDecoration(
+                                                color: hasScan
+                                                    ? Colors.green.shade700
+                                                          .withOpacity(0.92)
+                                                    : Colors.black87,
+                                                borderRadius:
+                                                    BorderRadius.circular(6),
+                                              ),
+                                              child: Text(
+                                                product['fit_badge'] ?? '',
+                                                style: const TextStyle(
+                                                  color: Colors.white,
+                                                  fontSize: 10,
+                                                  fontWeight: FontWeight.bold,
+                                                ),
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
                                       ),
                                     ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      '₹${product['price']}',
-                                      style: const TextStyle(
-                                        color: Colors.indigoAccent,
-                                        fontWeight: FontWeight.w700,
-                                        fontSize: 14,
+                                    Padding(
+                                      padding: const EdgeInsets.all(10),
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            product['name'],
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              color: Colors.white,
+                                              fontWeight: FontWeight.bold,
+                                              fontSize: 13,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 4),
+                                          Text(
+                                            '₹${product['price']}',
+                                            style: const TextStyle(
+                                              color: Colors.indigoAccent,
+                                              fontWeight: FontWeight.w700,
+                                              fontSize: 14,
+                                            ),
+                                          ),
+                                        ],
                                       ),
                                     ),
                                   ],
                                 ),
                               ),
-                            ],
-                          ),
+                            );
+                          },
                         ),
-                      );
-                    },
-                  ),
                 ),
               ],
             ),

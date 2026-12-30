@@ -52,17 +52,23 @@ class UserSession {
 
   /// User ne direct ShopScreen par lai jay che (fresh AI-Fit badges sathe)
   static void goToShop(BuildContext context) {
+    final activeUserId = userId;
+    if (activeUserId == null) {
+      logout(context);
+      return;
+    }
+
     Navigator.pushAndRemoveUntil(
       context,
       MaterialPageRoute(
         builder: (shopContext) => ShopScreen(
           baseUrl: baseUrl,
-          userId: userId ?? 1,
+          userId: activeUserId,
           userName: userName,
           gender: gender,
           onOpenScanner: () {
             Navigator.push(
-              shopContext, // <-- Navo live context (Camera icon 100% chalse)
+              shopContext,
               MaterialPageRoute(builder: (_) => const InstructionsScreen()),
             );
           },

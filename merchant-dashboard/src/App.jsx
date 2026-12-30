@@ -301,7 +301,8 @@ function CrudPanel({ activeTab }) {
           onSubmit={saveProduct}
           style={{
             display: "grid",
-            gridTemplateColumns: "2fr 1.2fr 1fr 1fr 1fr auto auto",
+            gridTemplateColumns:
+              "1.8fr 1.1fr 0.9fr 0.9fr 0.9fr 1.5fr auto auto",
             gap: 10,
             marginBottom: 18,
             alignItems: "center",
@@ -344,6 +345,13 @@ function CrudPanel({ activeTab }) {
             placeholder="L Shoulder (cm)"
             value={form.shoulder_L}
             onChange={(e) => setForm({ ...form, shoulder_L: e.target.value })}
+          />
+          <input
+            type="url"
+            style={inputStyle}
+            placeholder="Image URL (optional HTTPS)"
+            value={form.image_url}
+            onChange={(e) => setForm({ ...form, image_url: e.target.value })}
           />
           <button type="submit" style={btnPrimary}>
             {form.id ? "Update" : "Add Product"}

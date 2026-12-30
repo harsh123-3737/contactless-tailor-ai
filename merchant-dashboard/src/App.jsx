@@ -548,61 +548,6 @@ function CrudPanel({ activeTab }) {
   );
 }
 
-return (
-  <section className="panel" style={{ padding: 20, marginTop: 16 }}>
-    <h2>Scan Records CRUD</h2>
-    {statusMsg && <p style={{ color: "#32D6C5" }}>{statusMsg}</p>}
-    <table width="100%" cellPadding="8">
-      <thead>
-        <tr>
-          <th align="left">Customer</th>
-          <th>Shoulder (cm)</th>
-          <th>Size</th>
-          <th>Actions</th>
-        </tr>
-      </thead>
-      <tbody>
-        {scans.map((s) => (
-          <tr key={s.id}>
-            <td>{s.customer_name}</td>
-            <td align="center">{s.shoulder_cm}</td>
-            <td align="center">
-              {editingScanId === s.id ? (
-                <select
-                  value={editSize}
-                  onChange={(e) => setEditSize(e.target.value)}
-                >
-                  <option>S</option>
-                  <option>M</option>
-                  <option>L</option>
-                  <option>XL</option>
-                </select>
-              ) : (
-                s.recommended_size
-              )}
-            </td>
-            <td align="center">
-              {editingScanId === s.id ? (
-                <button onClick={() => saveScanEdit(s.id)}>Save</button>
-              ) : (
-                <button
-                  onClick={() => {
-                    setEditingScanId(s.id);
-                    setEditSize(s.recommended_size);
-                  }}
-                >
-                  Edit
-                </button>
-              )}{" "}
-              <button onClick={() => removeScan(s.id)}>Delete</button>
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  </section>
-);
-
 export default function App() {
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);

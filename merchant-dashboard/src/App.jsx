@@ -88,6 +88,46 @@ function ChartTooltip({ active, payload, label, valueLabel = "Scans" }) {
 
 const BASE_API = "https://fitscan-api-901w.onrender.com";
 
+const inputStyle = {
+  background: "#121118",
+  color: "#F5F4FA",
+  border: "1px solid #353344",
+  borderRadius: 8,
+  padding: "8px 12px",
+  fontSize: 14,
+  outline: "none",
+};
+
+const btnPrimary = {
+  background: ACCENT,
+  color: "#FFFFFF",
+  border: "none",
+  borderRadius: 8,
+  padding: "8px 14px",
+  fontWeight: 600,
+  cursor: "pointer",
+};
+
+const btnSecondary = {
+  background: "#252332",
+  color: "#E4E2EE",
+  border: "1px solid #3E3B52",
+  borderRadius: 8,
+  padding: "6px 12px",
+  fontSize: 13,
+  cursor: "pointer",
+};
+
+const btnDanger = {
+  background: "rgba(240, 98, 146, 0.16)",
+  color: "#FF8AB3",
+  border: "1px solid rgba(240, 98, 146, 0.45)",
+  borderRadius: 8,
+  padding: "6px 12px",
+  fontSize: 13,
+  cursor: "pointer",
+};
+
 function CrudPanel({ activeTab }) {
   const [products, setProducts] = useState([]);
   const [scans, setScans] = useState([]);
@@ -103,6 +143,7 @@ function CrudPanel({ activeTab }) {
   const [editingScanId, setEditingScanId] = useState(null);
   const [editSize, setEditSize] = useState("L");
   const [statusMsg, setStatusMsg] = useState("");
+  const [statusType, setStatusType] = useState("info"); // "info" | "warn"
 
   const fetchAll = useCallback(async () => {
     const [pRes, sRes] = await Promise.all([
@@ -117,11 +158,23 @@ function CrudPanel({ activeTab }) {
     if (activeTab !== "analytics") fetchAll();
   }, [activeTab, fetchAll]);
 
+  const resetForm = () =>
+    setForm({
+      id: null,
+      name: "",
+      category: "Shirt",
+      gender: "Male",
+      price: "",
+      image_url: "",
+      shoulder_L: "46.0",
+    });
+
   const saveProduct = async (e) => {
     e.preventDefault();
+    const oldItem = products.find((p) => p.id === form.id);
     const payload = {
-      name: form.name,
-      category: form.category,
+      name: form.name.trim(),
+      category: form.category.trim() || "Shirt",
       gender: form.gender,
       price: Number(form.price),
       image_url: form.image_url || "https://via.placeholder.com/150",
@@ -132,72 +185,130 @@ function CrudPanel({ activeTab }) {
         XL: { shoulder_cm: Number(form.shoulder_L) + 2.5 },
       },
     };
+
     if (form.id) {
-      await axios.put(`${BASE_API}/api/products/${form.id}`, payload);
-      setStatusMsg("Product updated.");
+      const res = await axios.put(
+        `${BASE_API}/api/products/${form.id}`,
+        payload,
+      );
+      const prevPrice = res.data?.updated_from_price ?? oldItem?.price;
+      setStatusType("info");
+      setStatusMsg(
+        res.data?.message ||
+          `Updated "${payload.name}" (ID #${form.id}): ₹${prevPrice} → ₹${payload.price}`,
+      );
     } else {
-      await axios.post(`${BASE_API}/api/products`, payload);
-      setStatusMsg("Product added.");
+      const res = await axios.post(`${BASE_API}/api/products`, payload);
+      setStatusType("info");
+      setStatusMsg(
+        `Added "${payload.name}" (ID #${res.data?.id ?? ""}) at ₹${payload.price}`,
+      );
     }
-    setForm({
-      id: null,
-      name: "",
-      category: "Shirt",
-      gender: "Male",
-      price: "",
-      image_url: "",
-      shoulder_L: "46.0",
-    });
+    resetForm();
     fetchAll();
   };
 
-  const removeProduct = async (id) => {
-    await axios.delete(`${BASE_API}/api/products/${id}`);
-    setStatusMsg("Product deleted.");
+  const removeProduct = async (product) => {
+    const ok = window.confirm(`Delete "${product.name}" (₹${product.price})?`);
+    if (!ok) return;
+    await axios.delete(`${BASE_API}/api/products/${product.id}`);
+    setStatusType("warn");
+    setStatusMsg(
+      `Deleted "${product.name}" (ID #${product.id}, was ₹${product.price})`,
+    );
+    if (form.id === product.id) resetForm();
     fetchAll();
   };
 
-  const saveScanEdit = async (id) => {
-    await axios.put(`${BASE_API}/api/scans/${id}`, {
+  const saveScanEdit = async (scan) => {
+    const oldSize = scan.recommended_size;
+    await axios.put(`${BASE_API}/api/scans/${scan.id}`, {
       recommended_size: editSize,
     });
     setEditingScanId(null);
-    setStatusMsg("Scan record updated.");
+    setStatusType("info");
+    setStatusMsg(
+      `Updated scan for ${scan.customer_name} (#${scan.id}): ${oldSize} → ${editSize}`,
+    );
     fetchAll();
   };
 
-  const removeScan = async (id) => {
-    await axios.delete(`${BASE_API}/api/scans/${id}`);
-    setStatusMsg("Scan record deleted.");
+  const removeScan = async (scan) => {
+    const ok = window.confirm(
+      `Delete scan record for ${scan.customer_name} (#${scan.id})?`,
+    );
+    if (!ok) return;
+    await axios.delete(`${BASE_API}/api/scans/${scan.id}`);
+    setStatusType("warn");
+    setStatusMsg(`Deleted scan record for ${scan.customer_name} (#${scan.id})`);
     fetchAll();
   };
 
   if (activeTab === "products") {
     return (
-      <section className="panel" style={{ padding: 20, marginTop: 16 }}>
-        <h2>Products CRUD</h2>
-        {statusMsg && <p style={{ color: "#32D6C5" }}>{statusMsg}</p>}
+      <section className="panel" style={{ padding: 22, marginTop: 8 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+          <h2 style={{ margin: 0 }}>Products CRUD</h2>
+          <span style={{ color: "#9C99AD", fontSize: 13 }}>{products.length} items</span>
+        </div>
+
+        {form.id && (
+          <div
+            style={{
+              background: "rgba(124, 77, 255, 0.16)",
+              border: "1px solid rgba(124, 77, 255, 0.5)",
+              color: "#E8E2FF",
+              padding: "10px 14px",
+              borderRadius: 8,
+              marginBottom: 12,
+              fontSize: 14,
+            }}
+          >
+            Editing: <strong>{form.name}</strong> (ID #{form.id}) — change price or fields and click <strong>Update</strong>.
+          </div>
+        )}
+
+        {statusMsg && (
+          <div
+            style={{
+              background: statusType === "warn" ? "rgba(240, 98, 146, 0.14)" : "rgba(50, 214, 197, 0.14)",
+              border: `1px solid ${statusType === "warn" ? "rgba(240, 98, 146, 0.45)" : "rgba(50, 214, 197, 0.45)"}`,
+              color: statusType === "warn" ? "#FF9EC0" : "#6FF2E5",
+              padding: "10px 14px",
+              borderRadius: 8,
+              marginBottom: 14,
+              fontSize: 14,
+            }}
+          >
+            {statusMsg}
+          </div>
+        )}
+
         <form
           onSubmit={saveProduct}
           style={{
-            display: "flex",
-            gap: 8,
-            flexWrap: "wrap",
-            marginBottom: 16,
+            display: "grid",
+            gridTemplateColumns: "2fr 1.2fr 1fr 1fr 1fr auto auto",
+            gap: 10,
+            marginBottom: 18,
+            alignItems: "center",
           }}
         >
           <input
             required
-            placeholder="Name"
+            style={inputStyle}
+            placeholder="Product name"
             value={form.name}
             onChange={(e) => setForm({ ...form, name: e.target.value })}
           />
           <input
+            style={inputStyle}
             placeholder="Category"
             value={form.category}
             onChange={(e) => setForm({ ...form, category: e.target.value })}
           />
           <select
+            style={inputStyle}
             value={form.gender}
             onChange={(e) => setForm({ ...form, gender: e.target.value })}
           >
@@ -208,40 +319,33 @@ function CrudPanel({ activeTab }) {
           <input
             required
             type="number"
-            placeholder="Price"
+            style={inputStyle}
+            placeholder="Price (₹)"
             value={form.price}
             onChange={(e) => setForm({ ...form, price: e.target.value })}
           />
           <input
             type="number"
             step="0.1"
+            style={inputStyle}
             placeholder="L Shoulder (cm)"
             value={form.shoulder_L}
             onChange={(e) => setForm({ ...form, shoulder_L: e.target.value })}
           />
-          <button type="submit">{form.id ? "Update" : "Add Product"}</button>
+          <button type="submit" style={btnPrimary}>
+            {form.id ? "Update" : "Add Product"}
+          </button>
           {form.id && (
-            <button
-              type="button"
-              onClick={() =>
-                setForm({
-                  id: null,
-                  name: "",
-                  category: "Shirt",
-                  gender: "Male",
-                  price: "",
-                  image_url: "",
-                  shoulder_L: "46.0",
-                })
-              }
-            >
+            <button type="button" style={btnSecondary} onClick={resetForm}>
               Cancel
             </button>
           )}
         </form>
-        <table width="100%" cellPadding="8">
+
+        <table width="100%" cellPadding="10" style={{ borderCollapse: "collapse" }}>
           <thead>
-            <tr>
+            <tr style={{ borderBottom: "1px solid #2D2B3B", color: "#A9A6BA", fontSize: 13 }}>
+              <th align="left">ID</th>
               <th align="left">Name</th>
               <th>Category</th>
               <th>Gender</th>
@@ -251,28 +355,42 @@ function CrudPanel({ activeTab }) {
           </thead>
           <tbody>
             {products.map((p) => (
-              <tr key={p.id}>
-                <td>{p.name}</td>
+              <tr
+                key={p.id}
+                style={{
+                  borderBottom: "1px solid #22202E",
+                  background: form.id === p.id ? "rgba(124, 77, 255, 0.12)" : "transparent",
+                }}
+              >
+                <td style={{ color: "#8F8CA3" }}>#{p.id}</td>
+                <td style={{ fontWeight: 600, color: "#F5F4FA" }}>{p.name}</td>
                 <td align="center">{p.category}</td>
                 <td align="center">{p.gender}</td>
-                <td align="center">₹{p.price}</td>
+                <td align="center" style={{ fontWeight: 600 }}>₹{p.price}</td>
                 <td align="center">
-                  <button
-                    onClick={() =>
-                      setForm({
-                        id: p.id,
-                        name: p.name,
-                        category: p.category,
-                        gender: p.gender,
-                        price: p.price,
-                        image_url: p.image_url,
-                        shoulder_L: p.size_chart?.L?.shoulder_cm ?? 46.0,
-                      })
-                    }
-                  >
-                    Edit
-                  </button>{" "}
-                  <button onClick={() => removeProduct(p.id)}>Delete</button>
+                  <div style={{ display: "inline-flex", gap: 8 }}>
+                    <button
+                      type="button"
+                      style={btnSecondary}
+                      onClick={() => {
+                        setForm({
+                          id: p.id,
+                          name: p.name,
+                          category: p.category,
+                          gender: p.gender,
+                          price: p.price,
+                          image_url: p.image_url,
+                          shoulder_L: p.size_chart?.L?.shoulder_cm ?? 46.0,
+                        });
+                        setStatusMsg("");
+                      }}
+                    >
+                      Edit
+                    </button>
+                    <button type="button" style={btnDanger} onClick={() => removeProduct(p)}>
+                      Delete
+                    </button>
+                  </div>
                 </td>
               </tr>
             ))}
@@ -281,6 +399,88 @@ function CrudPanel({ activeTab }) {
       </section>
     );
   }
+
+  return (
+    <section className="panel" style={{ padding: 22, marginTop: 8 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+        <h2 style={{ margin: 0 }}>Scan Records CRUD</h2>
+        <span style={{ color: "#9C99AD", fontSize: 13 }}>{scans.length} records</span>
+      </div>
+
+      {statusMsg && (
+        <div
+          style={{
+            background: statusType === "warn" ? "rgba(240, 98, 146, 0.14)" : "rgba(50, 214, 197, 0.14)",
+            border: `1px solid ${statusType === "warn" ? "rgba(240, 98, 146, 0.45)" : "rgba(50, 214, 197, 0.45)"}`,
+            color: statusType === "warn" ? "#FF9EC0" : "#6FF2E5",
+            padding: "10px 14px",
+            borderRadius: 8,
+            marginBottom: 14,
+            fontSize: 14,
+          }}
+        >
+          {statusMsg}
+        </div>
+      )}
+
+      <table width="100%" cellPadding="10" style={{ borderCollapse: "collapse" }}>
+        <thead>
+          <tr style={{ borderBottom: "1px solid #2D2B3B", color: "#A9A6BA", fontSize: 13 }}>
+            <th align="left">ID</th>
+            <th align="left">Customer</th>
+            <th>Shoulder (cm)</th>
+            <th>Size</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {scans.map((s) => (
+            <tr key={s.id} style={{ borderBottom: "1px solid #22202E" }}>
+              <td style={{ color: "#8F8CA3" }}>#{s.id}</td>
+              <td style={{ fontWeight: 600 }}>{s.customer_name}</td>
+              <td align="center">{s.shoulder_cm}</td>
+              <td align="center">
+                {editingScanId === s.id ? (
+                  <select style={inputStyle} value={editSize} onChange={(e) => setEditSize(e.target.value)}>
+                    <option>S</option>
+                    <option>M</option>
+                    <option>L</option>
+                    <option>XL</option>
+                  </select>
+                ) : (
+                  s.recommended_size
+                )}
+              </td>
+              <td align="center">
+                <div style={{ display: "inline-flex", gap: 8 }}>
+                  {editingScanId === s.id ? (
+                    <button type="button" style={btnPrimary} onClick={() => saveScanEdit(s)}>
+                      Save
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      style={btnSecondary}
+                      onClick={() => {
+                        setEditingScanId(s.id);
+                        setEditSize(s.recommended_size);
+                      }}
+                    >
+                      Edit
+                    </button>
+                  )}
+                  <button type="button" style={btnDanger} onClick={() => removeScan(s)}>
+                    Delete
+                  </button>
+                </div>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  );
+}
 
   return (
     <section className="panel" style={{ padding: 20, marginTop: 16 }}>

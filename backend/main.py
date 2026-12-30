@@ -443,25 +443,43 @@ def update_product(product_id: int, payload: ProductUpdate, db: Session = Depend
     if not product:
         raise HTTPException(status_code=404, detail="Product not found")
 
-    if payload.name is not None: product.name = payload.name
-    if payload.category is not None: product.category = payload.category
-    if payload.gender is not None: product.gender = payload.gender
-    if payload.price is not None: product.price = payload.price
-    if payload.image_url is not None: product.image_url = payload.image_url
-    if payload.size_chart is not None: product.size_chart = payload.size_chart
+    old_price = product.price
+
+    if payload.name is not None:
+        product.name = payload.name
+    if payload.category is not None:
+        product.category = payload.category
+    if payload.gender is not None:
+        product.gender = payload.gender
+    if payload.price is not None:
+        product.price = payload.price
+    if payload.image_url is not None:
+        product.image_url = payload.image_url
+    if payload.size_chart is not None:
+        product.size_chart = payload.size_chart
 
     db.commit()
     db.refresh(product)
-    return product
+
+    return {
+        "id": product.id,
+        "name": product.name,
+        "category": product.category,
+        "gender": product.gender,
+        "price": product.price,
+        "updated_from_price": old_price,
+        "message": f'Updated "{product.name}" (ID #{product.id}): ₹{old_price} -> ₹{product.price}',
+    }
 
 @app.delete("/api/products/{product_id}")
 def delete_product(product_id: int, db: Session = Depends(get_db)):
     product = db.query(models.Product).filter(models.Product.id == product_id).first()
     if not product:
         raise HTTPException(status_code=404, detail="Product not found")
+    deleted_name = product.name
     db.delete(product)
     db.commit()
-    return {"deleted": True, "id": product_id}
+    return {"deleted": True, "id": product_id, "name": deleted_name}
 
 # --- SCAN RECORDS CRUD (Measurements) ---
 class ScanUpdate(BaseModel):

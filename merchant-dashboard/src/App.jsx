@@ -247,9 +247,18 @@ function CrudPanel({ activeTab }) {
   if (activeTab === "products") {
     return (
       <section className="panel" style={{ padding: 22, marginTop: 8 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            marginBottom: 12,
+          }}
+        >
           <h2 style={{ margin: 0 }}>Products CRUD</h2>
-          <span style={{ color: "#9C99AD", fontSize: 13 }}>{products.length} items</span>
+          <span style={{ color: "#9C99AD", fontSize: 13 }}>
+            {products.length} items
+          </span>
         </div>
 
         {form.id && (
@@ -264,14 +273,18 @@ function CrudPanel({ activeTab }) {
               fontSize: 14,
             }}
           >
-            Editing: <strong>{form.name}</strong> (ID #{form.id}) — change price or fields and click <strong>Update</strong>.
+            Editing: <strong>{form.name}</strong> (ID #{form.id}) — change price
+            or fields and click <strong>Update</strong>.
           </div>
         )}
 
         {statusMsg && (
           <div
             style={{
-              background: statusType === "warn" ? "rgba(240, 98, 146, 0.14)" : "rgba(50, 214, 197, 0.14)",
+              background:
+                statusType === "warn"
+                  ? "rgba(240, 98, 146, 0.14)"
+                  : "rgba(50, 214, 197, 0.14)",
               border: `1px solid ${statusType === "warn" ? "rgba(240, 98, 146, 0.45)" : "rgba(50, 214, 197, 0.45)"}`,
               color: statusType === "warn" ? "#FF9EC0" : "#6FF2E5",
               padding: "10px 14px",
@@ -342,9 +355,19 @@ function CrudPanel({ activeTab }) {
           )}
         </form>
 
-        <table width="100%" cellPadding="10" style={{ borderCollapse: "collapse" }}>
+        <table
+          width="100%"
+          cellPadding="10"
+          style={{ borderCollapse: "collapse" }}
+        >
           <thead>
-            <tr style={{ borderBottom: "1px solid #2D2B3B", color: "#A9A6BA", fontSize: 13 }}>
+            <tr
+              style={{
+                borderBottom: "1px solid #2D2B3B",
+                color: "#A9A6BA",
+                fontSize: 13,
+              }}
+            >
               <th align="left">ID</th>
               <th align="left">Name</th>
               <th>Category</th>
@@ -359,14 +382,19 @@ function CrudPanel({ activeTab }) {
                 key={p.id}
                 style={{
                   borderBottom: "1px solid #22202E",
-                  background: form.id === p.id ? "rgba(124, 77, 255, 0.12)" : "transparent",
+                  background:
+                    form.id === p.id
+                      ? "rgba(124, 77, 255, 0.12)"
+                      : "transparent",
                 }}
               >
                 <td style={{ color: "#8F8CA3" }}>#{p.id}</td>
                 <td style={{ fontWeight: 600, color: "#F5F4FA" }}>{p.name}</td>
                 <td align="center">{p.category}</td>
                 <td align="center">{p.gender}</td>
-                <td align="center" style={{ fontWeight: 600 }}>₹{p.price}</td>
+                <td align="center" style={{ fontWeight: 600 }}>
+                  ₹{p.price}
+                </td>
                 <td align="center">
                   <div style={{ display: "inline-flex", gap: 8 }}>
                     <button
@@ -387,7 +415,11 @@ function CrudPanel({ activeTab }) {
                     >
                       Edit
                     </button>
-                    <button type="button" style={btnDanger} onClick={() => removeProduct(p)}>
+                    <button
+                      type="button"
+                      style={btnDanger}
+                      onClick={() => removeProduct(p)}
+                    >
                       Delete
                     </button>
                   </div>
@@ -402,15 +434,27 @@ function CrudPanel({ activeTab }) {
 
   return (
     <section className="panel" style={{ padding: 22, marginTop: 8 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          marginBottom: 12,
+        }}
+      >
         <h2 style={{ margin: 0 }}>Scan Records CRUD</h2>
-        <span style={{ color: "#9C99AD", fontSize: 13 }}>{scans.length} records</span>
+        <span style={{ color: "#9C99AD", fontSize: 13 }}>
+          {scans.length} records
+        </span>
       </div>
 
       {statusMsg && (
         <div
           style={{
-            background: statusType === "warn" ? "rgba(240, 98, 146, 0.14)" : "rgba(50, 214, 197, 0.14)",
+            background:
+              statusType === "warn"
+                ? "rgba(240, 98, 146, 0.14)"
+                : "rgba(50, 214, 197, 0.14)",
             border: `1px solid ${statusType === "warn" ? "rgba(240, 98, 146, 0.45)" : "rgba(50, 214, 197, 0.45)"}`,
             color: statusType === "warn" ? "#FF9EC0" : "#6FF2E5",
             padding: "10px 14px",
@@ -423,9 +467,19 @@ function CrudPanel({ activeTab }) {
         </div>
       )}
 
-      <table width="100%" cellPadding="10" style={{ borderCollapse: "collapse" }}>
+      <table
+        width="100%"
+        cellPadding="10"
+        style={{ borderCollapse: "collapse" }}
+      >
         <thead>
-          <tr style={{ borderBottom: "1px solid #2D2B3B", color: "#A9A6BA", fontSize: 13 }}>
+          <tr
+            style={{
+              borderBottom: "1px solid #2D2B3B",
+              color: "#A9A6BA",
+              fontSize: 13,
+            }}
+          >
             <th align="left">ID</th>
             <th align="left">Customer</th>
             <th>Shoulder (cm)</th>
@@ -441,7 +495,11 @@ function CrudPanel({ activeTab }) {
               <td align="center">{s.shoulder_cm}</td>
               <td align="center">
                 {editingScanId === s.id ? (
-                  <select style={inputStyle} value={editSize} onChange={(e) => setEditSize(e.target.value)}>
+                  <select
+                    style={inputStyle}
+                    value={editSize}
+                    onChange={(e) => setEditSize(e.target.value)}
+                  >
                     <option>S</option>
                     <option>M</option>
                     <option>L</option>
@@ -454,7 +512,11 @@ function CrudPanel({ activeTab }) {
               <td align="center">
                 <div style={{ display: "inline-flex", gap: 8 }}>
                   {editingScanId === s.id ? (
-                    <button type="button" style={btnPrimary} onClick={() => saveScanEdit(s)}>
+                    <button
+                      type="button"
+                      style={btnPrimary}
+                      onClick={() => saveScanEdit(s)}
+                    >
                       Save
                     </button>
                   ) : (
@@ -469,7 +531,11 @@ function CrudPanel({ activeTab }) {
                       Edit
                     </button>
                   )}
-                  <button type="button" style={btnDanger} onClick={() => removeScan(s)}>
+                  <button
+                    type="button"
+                    style={btnDanger}
+                    onClick={() => removeScan(s)}
+                  >
                     Delete
                   </button>
                 </div>
@@ -482,61 +548,60 @@ function CrudPanel({ activeTab }) {
   );
 }
 
-  return (
-    <section className="panel" style={{ padding: 20, marginTop: 16 }}>
-      <h2>Scan Records CRUD</h2>
-      {statusMsg && <p style={{ color: "#32D6C5" }}>{statusMsg}</p>}
-      <table width="100%" cellPadding="8">
-        <thead>
-          <tr>
-            <th align="left">Customer</th>
-            <th>Shoulder (cm)</th>
-            <th>Size</th>
-            <th>Actions</th>
+return (
+  <section className="panel" style={{ padding: 20, marginTop: 16 }}>
+    <h2>Scan Records CRUD</h2>
+    {statusMsg && <p style={{ color: "#32D6C5" }}>{statusMsg}</p>}
+    <table width="100%" cellPadding="8">
+      <thead>
+        <tr>
+          <th align="left">Customer</th>
+          <th>Shoulder (cm)</th>
+          <th>Size</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {scans.map((s) => (
+          <tr key={s.id}>
+            <td>{s.customer_name}</td>
+            <td align="center">{s.shoulder_cm}</td>
+            <td align="center">
+              {editingScanId === s.id ? (
+                <select
+                  value={editSize}
+                  onChange={(e) => setEditSize(e.target.value)}
+                >
+                  <option>S</option>
+                  <option>M</option>
+                  <option>L</option>
+                  <option>XL</option>
+                </select>
+              ) : (
+                s.recommended_size
+              )}
+            </td>
+            <td align="center">
+              {editingScanId === s.id ? (
+                <button onClick={() => saveScanEdit(s.id)}>Save</button>
+              ) : (
+                <button
+                  onClick={() => {
+                    setEditingScanId(s.id);
+                    setEditSize(s.recommended_size);
+                  }}
+                >
+                  Edit
+                </button>
+              )}{" "}
+              <button onClick={() => removeScan(s.id)}>Delete</button>
+            </td>
           </tr>
-        </thead>
-        <tbody>
-          {scans.map((s) => (
-            <tr key={s.id}>
-              <td>{s.customer_name}</td>
-              <td align="center">{s.shoulder_cm}</td>
-              <td align="center">
-                {editingScanId === s.id ? (
-                  <select
-                    value={editSize}
-                    onChange={(e) => setEditSize(e.target.value)}
-                  >
-                    <option>S</option>
-                    <option>M</option>
-                    <option>L</option>
-                    <option>XL</option>
-                  </select>
-                ) : (
-                  s.recommended_size
-                )}
-              </td>
-              <td align="center">
-                {editingScanId === s.id ? (
-                  <button onClick={() => saveScanEdit(s.id)}>Save</button>
-                ) : (
-                  <button
-                    onClick={() => {
-                      setEditingScanId(s.id);
-                      setEditSize(s.recommended_size);
-                    }}
-                  >
-                    Edit
-                  </button>
-                )}{" "}
-                <button onClick={() => removeScan(s.id)}>Delete</button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </section>
-  );
-}
+        ))}
+      </tbody>
+    </table>
+  </section>
+);
 
 export default function App() {
   const [stats, setStats] = useState(null);

@@ -52,8 +52,7 @@ List<CameraDescription> cameras = [];
 // backend on the local network.
 const String apiBaseUrl = String.fromEnvironment(
   'API_BASE_URL',
-  // defaultValue: 'https://fitscan-api-901w.onrender.com',
-  defaultValue: 'http://10.82.229.227:8000/api/scans',
+  defaultValue: 'https://fitscan-api-901w.onrender.com',
 );
 
 Future<void> main() async {
@@ -67,7 +66,7 @@ class TailoringApp extends StatelessWidget {
   const TailoringApp({super.key});
 
   final String baseUrl =
-      'http://10.186.76.227:8000'; // <-- Ahiya tamaro IPv4 mukjo
+      'https://fitscan-api-901w.onrender.com'; // <-- Ahiya tamaro IPv4 mukjo
 
   @override
   Widget build(BuildContext context) {
@@ -452,7 +451,7 @@ class _DualPreviewScreenState extends State<DualPreviewScreen> {
     setState(() => _isUploading = true);
 
     try {
-      var uri = Uri.parse('http://10.186.76.227:8000/upload');
+      var uri = Uri.parse('${UserSession.baseUrl}/upload');
       var request = http.MultipartRequest('POST', uri);
 
       request.files.add(
@@ -503,7 +502,7 @@ class _DualPreviewScreenState extends State<DualPreviewScreen> {
           // dashboard/database outage must not prevent a successful scan.
           // try {
           //   await http.post(
-          //     Uri.parse('http://10.82.229.227:8000/api/scans'),
+          //     Uri.parse('${UserSession.baseUrl}/api/scans'),
           //     headers: const {'Content-Type': 'application/json'},
           //     body: jsonEncode({
           //       'customer_name': 'Walk-in customer',

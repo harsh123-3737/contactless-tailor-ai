@@ -9,7 +9,8 @@ import 'shop_screen.dart';
 import 'main.dart'; // InstructionsScreen mate
 
 class UserSession {
-  static String baseUrl = 'http://10.186.76.227:8000'; // <-- Tamaro IPv4 mukjo
+  static String baseUrl =
+      'https://fitscan-api-901w.onrender.com'; // <-- Tamaro IPv4 mukjo
   static int? userId;
   static String userName = '';
   static String gender = 'Male';

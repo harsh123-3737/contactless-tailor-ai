@@ -13,6 +13,7 @@ from mediapipe.tasks import python
 from mediapipe.tasks.python import vision
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
+from fastapi import Body
 from fastapi import FastAPI, File, UploadFile, Form, Depends, HTTPException  # <-- NEW: Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import DateTime, Integer, String, func, select
@@ -392,6 +393,111 @@ def get_dashboard_stats():
         "fit_preferences": [{"name": fit, "value": count} for fit, count in fit_rows],
         "scans_over_last_7_days": scans_over_last_7_days,
     }
+
+
+# --- PRODUCT CRUD SCHEMAS ---
+class ProductCreate(BaseModel):
+    name: str
+    category: str = "Shirt"
+    gender: str = "Unisex"
+    price: float
+    image_url: str = ""
+    size_chart: dict = {
+        "S": {"shoulder_cm": 40.5},
+        "M": {"shoulder_cm": 43.0},
+        "L": {"shoulder_cm": 46.0},
+        "XL": {"shoulder_cm": 48.5},
+    }
+
+class ProductUpdate(BaseModel):
+    name: Optional[str] = None
+    category: Optional[str] = None
+    gender: Optional[str] = None
+    price: Optional[float] = None
+    image_url: Optional[str] = None
+    size_chart: Optional[dict] = None
+
+# --- PRODUCTS CRUD ---
+@app.get("/api/products")
+def list_products(db: Session = Depends(get_db)):
+    return db.query(models.Product).order_by(models.Product.id.desc()).all()
+
+@app.post("/api/products", status_code=201)
+def create_product(payload: ProductCreate, db: Session = Depends(get_db)):
+    product = models.Product(
+        name=payload.name,
+        category=payload.category,
+        gender=payload.gender,
+        price=payload.price,
+        image_url=payload.image_url or "https://via.placeholder.com/150",
+        size_chart=payload.size_chart,
+    )
+    db.add(product)
+    db.commit()
+    db.refresh(product)
+    return product
+
+@app.put("/api/products/{product_id}")
+def update_product(product_id: int, payload: ProductUpdate, db: Session = Depends(get_db)):
+    product = db.query(models.Product).filter(models.Product.id == product_id).first()
+    if not product:
+        raise HTTPException(status_code=404, detail="Product not found")
+
+    if payload.name is not None: product.name = payload.name
+    if payload.category is not None: product.category = payload.category
+    if payload.gender is not None: product.gender = payload.gender
+    if payload.price is not None: product.price = payload.price
+    if payload.image_url is not None: product.image_url = payload.image_url
+    if payload.size_chart is not None: product.size_chart = payload.size_chart
+
+    db.commit()
+    db.refresh(product)
+    return product
+
+@app.delete("/api/products/{product_id}")
+def delete_product(product_id: int, db: Session = Depends(get_db)):
+    product = db.query(models.Product).filter(models.Product.id == product_id).first()
+    if not product:
+        raise HTTPException(status_code=404, detail="Product not found")
+    db.delete(product)
+    db.commit()
+    return {"deleted": True, "id": product_id}
+
+# --- SCAN RECORDS CRUD (Measurements) ---
+class ScanUpdate(BaseModel):
+    recommended_size: Optional[str] = None
+    shoulder_cm: Optional[float] = None
+    hip_cm: Optional[float] = None
+    sleeve_cm: Optional[float] = None
+    leg_cm: Optional[float] = None
+    torso_cm: Optional[float] = None
+
+@app.put("/api/scans/{scan_id}")
+def update_scan_record(scan_id: int, payload: ScanUpdate, db: Session = Depends(get_db)):
+    record = db.query(models.Measurement).filter(models.Measurement.id == scan_id).first()
+    if not record:
+        raise HTTPException(status_code=404, detail="Scan record not found")
+
+    if payload.recommended_size is not None: record.recommended_size = payload.recommended_size.upper()
+    if payload.shoulder_cm is not None: record.shoulder_cm = payload.shoulder_cm
+    if payload.hip_cm is not None: record.hip_cm = payload.hip_cm
+    if payload.sleeve_cm is not None: record.sleeve_cm = payload.sleeve_cm
+    if payload.leg_cm is not None: record.leg_cm = payload.leg_cm
+    if payload.torso_cm is not None: record.torso_cm = payload.torso_cm
+
+    db.commit()
+    db.refresh(record)
+    return record
+
+@app.delete("/api/scans/{scan_id}")
+def delete_scan_record(scan_id: int, db: Session = Depends(get_db)):
+    record = db.query(models.Measurement).filter(models.Measurement.id == scan_id).first()
+    if not record:
+        raise HTTPException(status_code=404, detail="Scan record not found")
+    db.delete(record)
+    db.commit()
+    return {"deleted": True, "id": scan_id}
+
 
 UPLOAD_DIR = "uploads"
 os.makedirs(UPLOAD_DIR, exist_ok=True)

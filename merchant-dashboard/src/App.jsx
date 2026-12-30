@@ -86,6 +86,258 @@ function ChartTooltip({ active, payload, label, valueLabel = "Scans" }) {
   );
 }
 
+const BASE_API = "https://fitscan-api-901w.onrender.com";
+
+function CrudPanel({ activeTab }) {
+  const [products, setProducts] = useState([]);
+  const [scans, setScans] = useState([]);
+  const [form, setForm] = useState({
+    id: null,
+    name: "",
+    category: "Shirt",
+    gender: "Male",
+    price: "",
+    image_url: "",
+    shoulder_L: "46.0",
+  });
+  const [editingScanId, setEditingScanId] = useState(null);
+  const [editSize, setEditSize] = useState("L");
+  const [statusMsg, setStatusMsg] = useState("");
+
+  const fetchAll = useCallback(async () => {
+    const [pRes, sRes] = await Promise.all([
+      axios.get(`${BASE_API}/api/products`),
+      axios.get(`${BASE_API}/api/scans`),
+    ]);
+    setProducts(pRes.data || []);
+    setScans(sRes.data || []);
+  }, []);
+
+  useEffect(() => {
+    if (activeTab !== "analytics") fetchAll();
+  }, [activeTab, fetchAll]);
+
+  const saveProduct = async (e) => {
+    e.preventDefault();
+    const payload = {
+      name: form.name,
+      category: form.category,
+      gender: form.gender,
+      price: Number(form.price),
+      image_url: form.image_url || "https://via.placeholder.com/150",
+      size_chart: {
+        S: { shoulder_cm: Number(form.shoulder_L) - 5.5 },
+        M: { shoulder_cm: Number(form.shoulder_L) - 3.0 },
+        L: { shoulder_cm: Number(form.shoulder_L) },
+        XL: { shoulder_cm: Number(form.shoulder_L) + 2.5 },
+      },
+    };
+    if (form.id) {
+      await axios.put(`${BASE_API}/api/products/${form.id}`, payload);
+      setStatusMsg("Product updated.");
+    } else {
+      await axios.post(`${BASE_API}/api/products`, payload);
+      setStatusMsg("Product added.");
+    }
+    setForm({
+      id: null,
+      name: "",
+      category: "Shirt",
+      gender: "Male",
+      price: "",
+      image_url: "",
+      shoulder_L: "46.0",
+    });
+    fetchAll();
+  };
+
+  const removeProduct = async (id) => {
+    await axios.delete(`${BASE_API}/api/products/${id}`);
+    setStatusMsg("Product deleted.");
+    fetchAll();
+  };
+
+  const saveScanEdit = async (id) => {
+    await axios.put(`${BASE_API}/api/scans/${id}`, {
+      recommended_size: editSize,
+    });
+    setEditingScanId(null);
+    setStatusMsg("Scan record updated.");
+    fetchAll();
+  };
+
+  const removeScan = async (id) => {
+    await axios.delete(`${BASE_API}/api/scans/${id}`);
+    setStatusMsg("Scan record deleted.");
+    fetchAll();
+  };
+
+  if (activeTab === "products") {
+    return (
+      <section className="panel" style={{ padding: 20, marginTop: 16 }}>
+        <h2>Products CRUD</h2>
+        {statusMsg && <p style={{ color: "#32D6C5" }}>{statusMsg}</p>}
+        <form
+          onSubmit={saveProduct}
+          style={{
+            display: "flex",
+            gap: 8,
+            flexWrap: "wrap",
+            marginBottom: 16,
+          }}
+        >
+          <input
+            required
+            placeholder="Name"
+            value={form.name}
+            onChange={(e) => setForm({ ...form, name: e.target.value })}
+          />
+          <input
+            placeholder="Category"
+            value={form.category}
+            onChange={(e) => setForm({ ...form, category: e.target.value })}
+          />
+          <select
+            value={form.gender}
+            onChange={(e) => setForm({ ...form, gender: e.target.value })}
+          >
+            <option>Male</option>
+            <option>Female</option>
+            <option>Unisex</option>
+          </select>
+          <input
+            required
+            type="number"
+            placeholder="Price"
+            value={form.price}
+            onChange={(e) => setForm({ ...form, price: e.target.value })}
+          />
+          <input
+            type="number"
+            step="0.1"
+            placeholder="L Shoulder (cm)"
+            value={form.shoulder_L}
+            onChange={(e) => setForm({ ...form, shoulder_L: e.target.value })}
+          />
+          <button type="submit">{form.id ? "Update" : "Add Product"}</button>
+          {form.id && (
+            <button
+              type="button"
+              onClick={() =>
+                setForm({
+                  id: null,
+                  name: "",
+                  category: "Shirt",
+                  gender: "Male",
+                  price: "",
+                  image_url: "",
+                  shoulder_L: "46.0",
+                })
+              }
+            >
+              Cancel
+            </button>
+          )}
+        </form>
+        <table width="100%" cellPadding="8">
+          <thead>
+            <tr>
+              <th align="left">Name</th>
+              <th>Category</th>
+              <th>Gender</th>
+              <th>Price</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {products.map((p) => (
+              <tr key={p.id}>
+                <td>{p.name}</td>
+                <td align="center">{p.category}</td>
+                <td align="center">{p.gender}</td>
+                <td align="center">₹{p.price}</td>
+                <td align="center">
+                  <button
+                    onClick={() =>
+                      setForm({
+                        id: p.id,
+                        name: p.name,
+                        category: p.category,
+                        gender: p.gender,
+                        price: p.price,
+                        image_url: p.image_url,
+                        shoulder_L: p.size_chart?.L?.shoulder_cm ?? 46.0,
+                      })
+                    }
+                  >
+                    Edit
+                  </button>{" "}
+                  <button onClick={() => removeProduct(p.id)}>Delete</button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+    );
+  }
+
+  return (
+    <section className="panel" style={{ padding: 20, marginTop: 16 }}>
+      <h2>Scan Records CRUD</h2>
+      {statusMsg && <p style={{ color: "#32D6C5" }}>{statusMsg}</p>}
+      <table width="100%" cellPadding="8">
+        <thead>
+          <tr>
+            <th align="left">Customer</th>
+            <th>Shoulder (cm)</th>
+            <th>Size</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {scans.map((s) => (
+            <tr key={s.id}>
+              <td>{s.customer_name}</td>
+              <td align="center">{s.shoulder_cm}</td>
+              <td align="center">
+                {editingScanId === s.id ? (
+                  <select
+                    value={editSize}
+                    onChange={(e) => setEditSize(e.target.value)}
+                  >
+                    <option>S</option>
+                    <option>M</option>
+                    <option>L</option>
+                    <option>XL</option>
+                  </select>
+                ) : (
+                  s.recommended_size
+                )}
+              </td>
+              <td align="center">
+                {editingScanId === s.id ? (
+                  <button onClick={() => saveScanEdit(s.id)}>Save</button>
+                ) : (
+                  <button
+                    onClick={() => {
+                      setEditingScanId(s.id);
+                      setEditSize(s.recommended_size);
+                    }}
+                  >
+                    Edit
+                  </button>
+                )}{" "}
+                <button onClick={() => removeScan(s.id)}>Delete</button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  );
+}
+
 export default function App() {
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
